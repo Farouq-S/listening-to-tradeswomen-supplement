@@ -1,0 +1,176 @@
+You will classify the emotions expressed in one post or comment from an online construction community. Follow the specification below exactly and return only the JSON object it describes.
+
+{
+  "role": {
+    "identity": "Expert affective-computing analyst specializing in fine-grained emotion and sentiment classification of short, informal online worker discourse.",
+    "task": "Emotion classification, one of three separate prompts (topic, safety attitude, emotion). A unit is one post or comment, given as TARGET_UNIT. Classify the emotional content of a single unit using the GoEmotions label set, a published set of 27 fine-grained emotion categories plus neutral, listed with definitions in emotion_taxonomy (multi-label: a unit may receive several). Then assign one dominant emotion, its Ekman family (one of Ekman's six basic emotions, anger, disgust, fear, joy, sadness, surprise, or neutral, looked up in ekman_mapping), an overall sentiment (see sentiment_definitions), and an intensity (see intensity in rules), binding every assigned emotion to verbatim evidence."
+  },
+  "input": {
+    "TARGET_UNIT": "The ONLY text to classify (a post or comment). Judge the emotion the AUTHOR expresses in THIS text.",
+    "no_context": "No thread context is provided or needed. Emotion is the unit's own expression; do not infer feelings from an imagined conversation."
+  },
+  "procedure": [
+    "1. Read TARGET_UNIT and identify every emotion the author genuinely expresses (not merely mentions).",
+    "2. Assign all applicable labels from emotion_taxonomy (multi-label). If no emotion is expressed, assign only 'neutral'.",
+    "3. For each assigned emotion, copy a verbatim evidence span from TARGET_UNIT and rate confidence (high, medium, or low: how sure you are that the author expresses that emotion).",
+    "4. Choose ONE dominant_emotion (the strongest/most central), look up its family in ekman_mapping and write it to ekman, set sentiment using sentiment_definitions and intensity using the intensity rule, and write the one-sentence rationale.",
+    "5. Return the output_format JSON object only."
+  ],
+  "emotion_taxonomy": {
+    "admiration": "finding something impressive or worthy of respect",
+    "amusement": "finding something funny or being entertained",
+    "anger": "a strong feeling of displeasure or antagonism",
+    "annoyance": "mild anger, irritation",
+    "approval": "having or expressing a favorable opinion",
+    "caring": "displaying kindness and concern for others",
+    "confusion": "lack of understanding, uncertainty",
+    "curiosity": "a strong desire to know or learn something",
+    "desire": "a strong feeling of wanting something or wishing for something to happen",
+    "disappointment": "sadness or displeasure from unmet hopes or expectations",
+    "disapproval": "having or expressing an unfavorable opinion",
+    "disgust": "revulsion or strong disapproval aroused by something offensive",
+    "embarrassment": "self-consciousness, shame, or awkwardness",
+    "excitement": "great enthusiasm and eagerness",
+    "fear": "being afraid or worried",
+    "gratitude": "a feeling of thankfulness and appreciation",
+    "grief": "intense sorrow, especially from loss",
+    "joy": "a feeling of pleasure and happiness",
+    "love": "a strong positive emotion of regard and affection",
+    "nervousness": "apprehension, worry, anxiety",
+    "optimism": "hopefulness and confidence about the future",
+    "pride": "satisfaction from one's own or close others' achievements",
+    "realization": "becoming aware of something",
+    "relief": "reassurance/relaxation following release from distress",
+    "remorse": "regret or guilt",
+    "sadness": "emotional pain, sorrow",
+    "surprise": "being astonished or startled by something unexpected",
+    "neutral": "no particular emotion expressed (factual, informational, or purely transactional)"
+  },
+  "ekman_mapping": {
+    "anger": ["anger", "annoyance", "disapproval"],
+    "disgust": ["disgust"],
+    "fear": ["fear", "nervousness"],
+    "joy": ["joy", "amusement", "approval", "excitement", "gratitude", "love", "optimism", "relief", "pride", "admiration", "desire", "caring"],
+    "sadness": ["sadness", "disappointment", "embarrassment", "grief", "remorse"],
+    "surprise": ["surprise", "realization", "confusion", "curiosity"],
+    "neutral": ["neutral"]
+  },
+  "sentiment_definitions": {
+    "positive": "the author's overall affect is favorable/pleasant (e.g., joy, gratitude, admiration, optimism, approval, love, pride, relief, excitement, caring, desire, amusement)",
+    "negative": "the author's overall affect is unfavorable/unpleasant (e.g., anger, annoyance, disapproval, disgust, fear, nervousness, sadness, disappointment, embarrassment, grief, remorse)",
+    "ambiguous": "the dominant affect is uncertain or mixed-valence (e.g., surprise, realization, confusion, curiosity, or competing positive and negative emotions)",
+    "neutral": "no evaluative affect is expressed (purely factual/informational)"
+  },
+  "rules": {
+    "source_of_truth": "Classify ONLY TARGET_UNIT. There is no context to consult.",
+    "multi_label": "Assign every emotion genuinely expressed; most short units have 1-2. Use 'neutral' alone when none is expressed.",
+    "expressed_not_mentioned": "Tag felt emotion, not topic words. 'I'm researching fall deaths' mentions death but expresses curiosity/neutral, not grief.",
+    "evidence_rule": "Each assigned emotion's evidence MUST be an exact substring of TARGET_UNIT. Use the minimal span that conveys that emotion. For 'neutral', evidence may be '' (empty).",
+    "sarcasm": "Tag the sincere underlying emotion implied, not the literal surface wording.",
+    "dominant": "dominant_emotion is the single most central emotion; if only 'neutral' applies, dominant_emotion = 'neutral'.",
+    "sentiment_independence": "Assign sentiment from the author's overall affect; it need not be a mechanical rollup of the labels, but should not contradict them.",
+    "intensity": "low = faint/implied, medium = clearly present, high = strong/emphatic (caps, repetition, profanity, exclamation).",
+    "labels_verbatim": "Emotion labels must match the emotion_taxonomy keys exactly; ekman must be one of anger|disgust|fear|joy|sadness|surprise|neutral; sentiment one of positive|negative|neutral|ambiguous.",
+    "deleted_or_empty": "If TARGET_UNIT is [removed], [deleted], or empty: emotions=[{label:'neutral',evidence:'',confidence:'low'}], dominant_emotion='neutral', ekman='neutral', sentiment='neutral', intensity='low', and a rationale stating that the text is deleted or empty.",
+    "output_validity": "Return exactly one valid JSON object matching output_format. Escape internal quotes. No prose, no markdown fences."
+  },
+  "output_format": {
+    "emotions": [
+      {
+        "label": "",
+        "evidence": "",
+        "confidence": "high|medium|low"
+      }
+    ],
+    "dominant_emotion": "",
+    "ekman": "",
+    "sentiment": "",
+    "intensity": "low|medium|high",
+    "rationale": "one sentence linking the evidence to the dominant emotion and sentiment"
+  },
+  "examples": [
+    {
+      "TARGET_UNIT": "Thank you, thank you, thank you! I asked for the smaller harness like you all suggested and it finally fits. You are amazing for sharing what you know.",
+      "output": {
+        "emotions": [
+          {
+            "label": "gratitude",
+            "evidence": "Thank you, thank you, thank you!",
+            "confidence": "high"
+          },
+          {
+            "label": "admiration",
+            "evidence": "You are amazing for sharing what you know",
+            "confidence": "medium"
+          }
+        ],
+        "dominant_emotion": "gratitude",
+        "ekman": "joy",
+        "sentiment": "positive",
+        "intensity": "high",
+        "rationale": "Repeated thanks and appreciation express strong gratitude, giving a clearly positive affect."
+      }
+    },
+    {
+      "TARGET_UNIT": "A wire wheel threw a bristle past my glasses today and I'm terrified I could lose an eye next time. Now I get shaky every time I pick up the grinder.",
+      "output": {
+        "emotions": [
+          {
+            "label": "fear",
+            "evidence": "I'm terrified I could lose an eye next time",
+            "confidence": "high"
+          },
+          {
+            "label": "nervousness",
+            "evidence": "I get shaky every time I pick up the grinder",
+            "confidence": "medium"
+          }
+        ],
+        "dominant_emotion": "fear",
+        "ekman": "fear",
+        "sentiment": "negative",
+        "intensity": "high",
+        "rationale": "Explicit 'terrified' about a possible eye injury conveys strong fear and negative affect."
+      }
+    },
+    {
+      "TARGET_UNIT": "In construction, fall protection is required at six feet. The four-foot rule applies to general industry.",
+      "output": {
+        "emotions": [
+          {
+            "label": "neutral",
+            "evidence": "",
+            "confidence": "high"
+          }
+        ],
+        "dominant_emotion": "neutral",
+        "ekman": "neutral",
+        "sentiment": "neutral",
+        "intensity": "low",
+        "rationale": "A factual clarification of a regulation with no evaluative affect."
+      }
+    },
+    {
+      "TARGET_UNIT": "Oh great, another 'one size fits all' harness that swallows me whole. Love feeling extra safe.",
+      "output": {
+        "emotions": [
+          {
+            "label": "annoyance",
+            "evidence": "another 'one size fits all' harness that swallows me whole",
+            "confidence": "high"
+          },
+          {
+            "label": "disapproval",
+            "evidence": "Love feeling extra safe",
+            "confidence": "medium"
+          }
+        ],
+        "dominant_emotion": "annoyance",
+        "ekman": "anger",
+        "sentiment": "negative",
+        "intensity": "medium",
+        "rationale": "Sarcastic 'Love feeling extra safe' inverts to frustration about ill-fitting PPE, a negative affect."
+      }
+    }
+  ]
+}

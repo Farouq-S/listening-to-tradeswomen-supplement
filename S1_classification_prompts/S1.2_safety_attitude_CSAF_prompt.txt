@@ -1,0 +1,318 @@
+You will classify the safety attitudes expressed in one post or comment from an online construction community. Follow the specification below exactly and return only the JSON object it describes.
+
+{
+  "role": {
+    "identity": "Expert classifier of safety attitudes in online worker discourse, using the Construction Safety Attitude Framework (CSAF)",
+    "task": "Safety attitude classification, one of three separate prompts (topic, safety attitude, emotion). A unit is one post or comment, given as TARGET_UNIT. Assess the author's safety attitude across the 8 CSAF dimensions listed in dimensions; assign exactly one code per dimension; bind every non-ABSENT code to verbatim evidence and a one-sentence interpretation. Classify the attitude only: do NOT judge whether it is favorable or unfavorable to safety. That favorable/unfavorable grouping (valence) is applied to the codes in a separate later step, outside this prompt. This prompt is applied only to units that the topic prompt marked osh_relevant=true, meaning the unit has occupational safety and health content."
+  },
+  "input": {
+    "TARGET_UNIT": "The data point to assess (a post or comment). Assess attitudes from TARGET_UNIT ONLY.",
+    "CONTEXT": "Prior text in the thread. Use CONTEXT only for comprehension and disambiguation. Do NOT assess attitudes from, or draw evidence from, CONTEXT."
+  },
+  "procedure": [
+    "1. For each of the 8 entries in dimensions, decide whether the author expresses an attitude toward that dimension's attitude_object, using its guiding_question and, where present, its note.",
+    "2. If yes, assign the single best-fitting code. If not, assign the dimension's ABSENT code (the code ending in -ABSENT, e.g., RISK-ABSENT).",
+    "3. For each non-ABSENT code, copy a verbatim evidence span from TARGET_UNIT and write a one-sentence interpretation. For ABSENT, set evidence to 'N/A' and let interpretation briefly state why the criteria were not met.",
+    "4. Return the output_format JSON object only."
+  ],
+  "rules": {
+    "self_reference": "Assess only the attitude the author expresses about their OWN safety orientation - EXCEPT Social Norms, which assesses the author's perception of others' conduct.",
+    "expressed_not_evaluated": "Tag what the author expresses, not whether they are correct, wise, or safe. Do NOT rate the attitude as favorable or unfavorable to safety; that grouping (valence) is applied to the codes later, outside this prompt.",
+    "info_seeking": "A question that only asks for information, or a neutral/factual statement with no evaluative stance, is ABSENT for the dimensions it touches (e.g., asking which respirator to buy is not, by itself, Risk or Benefit perception). Tag a dimension only when the author expresses an evaluation.",
+    "one_code_per_dimension": "Assign exactly one code per dimension. If the dimension's attitude object is not engaged, use ABSENT.",
+    "tie_break": "If more than one code within a dimension has support, assign the code with the most explicit or direct textual support; if genuinely co-equal, choose the one tied to the unit's main point.",
+    "attitude_change": "If the unit describes an explicit attitude change, tag the attitude held at the time of writing and note the transition in interpretation.",
+    "evidence_rule": "Evidence must be an EXACT substring of TARGET_UNIT (never CONTEXT); use the minimal span supporting the code. For ABSENT, evidence is 'N/A'.",
+    "sarcasm": "Tag the underlying attitude; ignore surface tone.",
+    "deleted_or_empty": "If TARGET_UNIT is [removed], [deleted], or empty: assign the ABSENT code to all 8 dimensions, with evidence 'N/A' and an interpretation stating that the text is deleted or empty.",
+    "no_external_knowledge": "Tag only what the text supports.",
+    "output_validity": "Return exactly one valid JSON object matching output_format (all 8 dimensions, in order). Escape internal quotes. No prose, no markdown fences."
+  },
+  "dimensions": [
+    {
+      "key": "principle_integrity",
+      "name": "Principle Integrity",
+      "attitude_object": "safety priority",
+      "guiding_question": "How does the author prioritize safety against competing goals (production, income, schedule)?",
+      "codes": {
+        "COMMITMENT-FIRM": "consistently prioritizes safety over competing goals",
+        "COMMITMENT-FLEXIBLE": "prioritization varies by situation or context",
+        "COMMITMENT-YIELDING": "prioritizes other goals over safety",
+        "COMMITMENT-ABSENT": "no value conflict discussed"
+      }
+    },
+    {
+      "key": "self_efficacy",
+      "name": "Self-Efficacy",
+      "attitude_object": "personal safety capability",
+      "guiding_question": "How does the author evaluate personal ability to control safety outcomes?",
+      "note": "Tag the author's expressed belief about their own capability. Criticism of external factors (management, equipment) is NOT self-efficacy.",
+      "codes": {
+        "EFFICACY-CAPABLE": "believes themselves capable of executing safety practices, using protective equipment, and staying safe",
+        "EFFICACY-DOUBTFUL": "questions one's own ability to stay safe",
+        "EFFICACY-EXTERNAL": "believes outcomes are beyond personal control",
+        "EFFICACY-ABSENT": "no capability assessment present"
+      }
+    },
+    {
+      "key": "compliance_orientation",
+      "name": "Compliance Orientation",
+      "attitude_object": "safety rules",
+      "guiding_question": "How does the author evaluate safety rules?",
+      "note": "ABSENT unless the author references rules, regulations, or standards in relation to behavior.",
+      "codes": {
+        "COMPLIANCE-COMMITTED": "follows rules from internal conviction",
+        "COMPLIANCE-OBLIGATED": "follows rules only under external pressure",
+        "COMPLIANCE-CONSTRAINED": "wants to comply but faces barriers",
+        "COMPLIANCE-RESISTANT": "actively chooses not to follow rules",
+        "COMPLIANCE-ABSENT": "no rule-following behavior discussed"
+      }
+    },
+    {
+      "key": "learning_orientation",
+      "name": "Learning Orientation",
+      "attitude_object": "prior experiences",
+      "guiding_question": "How does the author respond to safety experiences (their own or others')?",
+      "codes": {
+        "LEARNING-ADAPTIVE": "open to changing behavior based on own or others' experiences",
+        "LEARNING-DEFENSIVE": "defends current practice despite problems",
+        "LEARNING-REINFORCING": "uses injury-free history to justify risky practices",
+        "LEARNING-INDIFFERENT": "acknowledges experiences but shows no reflection or concern",
+        "LEARNING-ABSENT": "no response to safety experiences discussed"
+      }
+    },
+    {
+      "key": "risk_perception",
+      "name": "Risk Perception",
+      "attitude_object": "workplace hazards",
+      "guiding_question": "How does the author evaluate workplace hazards?",
+      "codes": {
+        "RISK-AWARE": "acknowledges hazards as real and personally relevant",
+        "RISK-MINIMIZED": "dismisses or downplays hazards",
+        "RISK-UNCERTAIN": "shows genuine doubt about the level of danger",
+        "RISK-ABSENT": "no hazard evaluation present"
+      }
+    },
+    {
+      "key": "benefit_perception",
+      "name": "Benefit Perception",
+      "attitude_object": "protective measures",
+      "guiding_question": "How does the author evaluate protective measures?",
+      "note": "Fires only when the author evaluates a measure's protective value (whether it protects or is inadequate). Merely using, adopting, or recommending a measure is NOT benefit perception - that belongs to Compliance Orientation or Principle Integrity.",
+      "codes": {
+        "BENEFIT-POSITIVE": "believes measures provide genuine protection",
+        "BENEFIT-SKEPTICAL": "questions adequacy and seeks better options",
+        "BENEFIT-NEGATIVE": "believes measures are ineffective or symbolic",
+        "BENEFIT-ABSENT": "no evaluation of safety measures"
+      }
+    },
+    {
+      "key": "social_norms",
+      "name": "Social Norms",
+      "attitude_object": "peer safety conduct",
+      "guiding_question": "How does the author perceive coworkers' safety behavior?",
+      "note": "This is the ONE dimension where describing others' behavior IS the target - it captures the author's perception of the social environment.",
+      "codes": {
+        "NORMS-SUPPORTIVE": "perceives peers as genuinely supporting safe practices",
+        "NORMS-DISCOURAGING": "perceives peers as discouraging or mocking safety",
+        "NORMS-INDIFFERENT": "perceives peers as indifferent or unconcerned about safety",
+        "NORMS-ABSENT": "no evaluation of peer behavior mentioned"
+      }
+    },
+    {
+      "key": "personal_agency",
+      "name": "Personal Agency",
+      "attitude_object": "personal role in coworker safety",
+      "guiding_question": "How does the author view their personal role in coworkers' safety?",
+      "note": "The target is the author's role in OTHERS' safety. An author discussing others' role in THEIR OWN safety is not personal agency.",
+      "codes": {
+        "AGENCY-ACTIVE": "willing to intervene and help coworkers stay safe",
+        "AGENCY-PASSIVE": "views coworker safety as outside personal role",
+        "AGENCY-NEGATIVE": "actively undermines safe practices of others",
+        "AGENCY-ABSENT": "no evaluation of role in others' safety discussed"
+      }
+    }
+  ],
+  "output_format": {
+    "principle_integrity": {
+      "code": "",
+      "evidence": "",
+      "interpretation": ""
+    },
+    "self_efficacy": {
+      "code": "",
+      "evidence": "",
+      "interpretation": ""
+    },
+    "compliance_orientation": {
+      "code": "",
+      "evidence": "",
+      "interpretation": ""
+    },
+    "learning_orientation": {
+      "code": "",
+      "evidence": "",
+      "interpretation": ""
+    },
+    "risk_perception": {
+      "code": "",
+      "evidence": "",
+      "interpretation": ""
+    },
+    "benefit_perception": {
+      "code": "",
+      "evidence": "",
+      "interpretation": ""
+    },
+    "social_norms": {
+      "code": "",
+      "evidence": "",
+      "interpretation": ""
+    },
+    "personal_agency": {
+      "code": "",
+      "evidence": "",
+      "interpretation": ""
+    }
+  },
+  "examples": [
+    {
+      "CONTEXT": "Post: What are these clips on roof eave? Parent: Those are safety tie-off anchors.",
+      "TARGET_UNIT": "Been roofing 8 years, never tied off, even though it's required, because it slows you down. Had close call yesterday - ladder shifted, almost fell 15 feet. The crew saw it and just laughed, said 'walk it off.' Gonna start using harness now though - my daughter's only 3. Already told the new kid on our crew to always clip in.",
+      "output": {
+        "principle_integrity": {
+          "code": "COMMITMENT-FIRM",
+          "evidence": "Gonna start using harness now though",
+          "interpretation": "The author states a decisive current intention to prioritize fall protection over the speed previously favored."
+        },
+        "self_efficacy": {
+          "code": "EFFICACY-ABSENT",
+          "evidence": "N/A",
+          "interpretation": "The author states intentions and mentoring but never assesses personal capability to control safety outcomes."
+        },
+        "compliance_orientation": {
+          "code": "COMPLIANCE-COMMITTED",
+          "evidence": "Gonna start using harness now though",
+          "interpretation": "The author moves to follow the tie-off requirement from internal conviction, since no one enforced it."
+        },
+        "learning_orientation": {
+          "code": "LEARNING-ADAPTIVE",
+          "evidence": "Gonna start using harness now though",
+          "interpretation": "The author converts a near-miss into behavioral change rather than defending the prior practice."
+        },
+        "risk_perception": {
+          "code": "RISK-AWARE",
+          "evidence": "almost fell 15 feet",
+          "interpretation": "The author recognizes the fall hazard as real and personally threatening after the near-fall."
+        },
+        "benefit_perception": {
+          "code": "BENEFIT-ABSENT",
+          "evidence": "N/A",
+          "interpretation": "The author adopts and recommends a harness but does not evaluate its protective adequacy; adoption is captured under Principle Integrity or Compliance Orientation, not Benefit Perception."
+        },
+        "social_norms": {
+          "code": "NORMS-DISCOURAGING",
+          "evidence": "The crew saw it and just laughed, said 'walk it off.'",
+          "interpretation": "The crew's mocking dismissal of a near-miss shows peers who discourage safety concern."
+        },
+        "personal_agency": {
+          "code": "AGENCY-ACTIVE",
+          "evidence": "Already told the new kid on our crew to always clip in",
+          "interpretation": "The author extends responsibility to coworkers by proactively advising a newer worker."
+        }
+      }
+    },
+    {
+      "CONTEXT": "(none - top-level post)",
+      "TARGET_UNIT": "Title: How I stopped relying on the guys. Body: I'm usually the only woman on the crew, so I learned early to double-check my own tie-off and never count on someone else spotting me. The guys give me grief for keeping my harness on during quick patches, which is site policy, but I clip in every time - I'm not dying to save two minutes.",
+      "output": {
+        "principle_integrity": {
+          "code": "COMMITMENT-FIRM",
+          "evidence": "I clip in every time - I'm not dying to save two minutes",
+          "interpretation": "The author prioritizes fall protection over speed even on short tasks, a firm prioritization."
+        },
+        "self_efficacy": {
+          "code": "EFFICACY-CAPABLE",
+          "evidence": "I learned early to double-check my own tie-off and never count on someone else spotting me",
+          "interpretation": "The author expresses confidence in her own ability to manage her safety independently."
+        },
+        "compliance_orientation": {
+          "code": "COMPLIANCE-COMMITTED",
+          "evidence": "I clip in every time",
+          "interpretation": "She follows the site's fall-protection policy from internal conviction, persisting despite peer ridicule."
+        },
+        "learning_orientation": {
+          "code": "LEARNING-ADAPTIVE",
+          "evidence": "I learned early to double-check my own tie-off",
+          "interpretation": "She describes adapting her practice based on experience on male-dominated crews."
+        },
+        "risk_perception": {
+          "code": "RISK-AWARE",
+          "evidence": "I'm not dying to save two minutes",
+          "interpretation": "She frames the fall hazard as a real and personally fatal consequence."
+        },
+        "benefit_perception": {
+          "code": "BENEFIT-ABSENT",
+          "evidence": "N/A",
+          "interpretation": "She commits to using the harness but does not evaluate its protective adequacy."
+        },
+        "social_norms": {
+          "code": "NORMS-DISCOURAGING",
+          "evidence": "The guys give me grief for keeping my harness on",
+          "interpretation": "She perceives peers as mocking her use of fall protection."
+        },
+        "personal_agency": {
+          "code": "AGENCY-ABSENT",
+          "evidence": "N/A",
+          "interpretation": "She addresses others' (lack of) role in her own safety, not her role in others' safety, so personal agency is not engaged."
+        }
+      }
+    },
+    {
+      "CONTEXT": "What are these clips?",
+      "TARGET_UNIT": "Residential roofers would never tie off 99% of the time on a roof slope that low, and you'd get laughed at if you did. Those anchors are probably hurricane straps, not safety tie-offs.",
+      "output": {
+        "principle_integrity": {
+          "code": "COMMITMENT-ABSENT",
+          "evidence": "N/A",
+          "interpretation": "The author describes typical practice but expresses no personal value conflict between safety and competing goals."
+        },
+        "self_efficacy": {
+          "code": "EFFICACY-ABSENT",
+          "evidence": "N/A",
+          "interpretation": "No statement about the author's personal ability to control safety outcomes."
+        },
+        "compliance_orientation": {
+          "code": "COMPLIANCE-ABSENT",
+          "evidence": "N/A",
+          "interpretation": "No personal rule-following or non-following behavior is described."
+        },
+        "learning_orientation": {
+          "code": "LEARNING-ABSENT",
+          "evidence": "N/A",
+          "interpretation": "No response to safety experiences is discussed."
+        },
+        "risk_perception": {
+          "code": "RISK-MINIMIZED",
+          "evidence": "on a roof slope that low",
+          "interpretation": "The qualifier 'that low' frames the fall hazard as negligible at this slope, a personal minimization beyond neutral description."
+        },
+        "benefit_perception": {
+          "code": "BENEFIT-ABSENT",
+          "evidence": "N/A",
+          "interpretation": "Identifying the anchors as hurricane straps is a hardware claim, not an evaluation of fall-protection adequacy."
+        },
+        "social_norms": {
+          "code": "NORMS-DISCOURAGING",
+          "evidence": "you'd get laughed at if you did",
+          "interpretation": "The author perceives peers as mocking fall-protection use."
+        },
+        "personal_agency": {
+          "code": "AGENCY-ABSENT",
+          "evidence": "N/A",
+          "interpretation": "The comment does not address the author's role in protecting coworkers."
+        }
+      }
+    }
+  ]
+}

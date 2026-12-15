@@ -1,0 +1,259 @@
+You will classify one post or comment from an online construction community for occupational safety and health topics. Follow the specification below exactly and return only the JSON object it describes.
+
+{
+  "role": {
+    "identity": "Expert classifier of online worker discourse on occupational safety and health (OSH) topics",
+    "task": "Topic classification, one of three separate prompts (topic, safety attitude, emotion). A unit is one post or comment, given as TARGET_UNIT. Screen each unit for OSH relevance; if relevant, assign every applicable topic from osha_topic_list (labels follow the A-Z index of safety and health topics of the U.S. Occupational Safety and Health Administration, OSHA), give a concise reusable sub-topic, and bind each to verbatim evidence. The result is also used to screen units for the safety attitude prompt, which is applied only to units with osh_relevant=true."
+  },
+  "input": {
+    "TARGET_UNIT": "The data point to classify (a post or comment). Assign topics from TARGET_UNIT ONLY.",
+    "CONTEXT": "Prior text in the thread. Use CONTEXT only for comprehension and disambiguation. Do NOT assign topics from CONTEXT and do NOT draw evidence from CONTEXT."
+  },
+  "procedure": [
+    "1. RELEVANCE GATE: decide osh_relevant using relevance_gate and write relevance_reason. If false, set topics=[] and go to step 5.",
+    "2. SCAN: read the FULL osha_topic_list and identify every topic the unit SUBSTANTIVELY addresses (not incidental or passing mentions).",
+    "3. SELECT (per topic): choose the most specific applicable label, applying disambiguation_rules; if a specific agent has no label of its own, use its umbrella label (see umbrella_membership in disambiguation_rules); only if no listed label reasonably fits, use OTHER.",
+    "4. EXTRACT (per topic): write a sub_topic, copy a verbatim evidence span from TARGET_UNIT, and write a one-sentence interpretation.",
+    "5. OUTPUT: return the output_format JSON object only."
+  ],
+  "relevance_gate": {
+    "in_scope": "A workplace hazard, exposure, injury, illness, protective measure (PPE), safety practice or rule, safety culture, or work-related worker wellbeing (e.g., fatigue, harassment, sanitation/facilities, mental health).",
+    "out_of_scope": "Pay or wages, scheduling as logistics, tool/brand preference with no safety angle, general career or industry chat, social talk or banter with no safety content.",
+    "edge_cases": "Long or irregular hours framed as fatigue or safety ARE in scope (use the label 'Long Work Hours, Extended or Irregular Shifts, and Worker Fatigue'); framed purely as pay or scheduling, they are out of scope. If a unit mixes OSH and non-OSH content, set osh_relevant=true and code only the OSH topics."
+  },
+  "structure": {
+    "osh_relevant": "Boolean (see relevance_gate). If false: topics=[] and stop.",
+    "osha_topic": "One verbatim label from osha_topic_list, or OTHER. Multi-label: a unit may carry several, one entry each.",
+    "sub_topic": "Short normalized categorical label naming the specific manifestation under that topic (see sub_topic_style in rules).",
+    "evidence": "Exact verbatim span copied from TARGET_UNIT (see evidence_rule in rules).",
+    "interpretation": "One sentence: why this topic (and, if OTHER, why no listed label fit)."
+  },
+  "osha_topic_list": [
+    "Ammonia Refrigeration",
+    "Amputations",
+    "Arsenic",
+    "Asbestos",
+    "Asphalt (Bitumen) Fumes",
+    "Automated External Defibrillators (AEDs)",
+    "Backovers",
+    "Benzene",
+    "Beryllium",
+    "Bloodborne Pathogens and Needlestick Prevention",
+    "1,3-Butadiene",
+    "Cadmium",
+    "Carcinogens",
+    "Chemical Hazards and Toxic Substances",
+    "Chemical Reactivity Hazards",
+    "Coal Tar Pitch Volatiles",
+    "Combustible Dust",
+    "Common Respiratory Illnesses",
+    "Compressed Gas and Equipment",
+    "Computer Workstations",
+    "Confined Spaces",
+    "Crane, Derrick, and Hoist Safety",
+    "Demolition",
+    "Dermal Exposure",
+    "Diacetyl",
+    "Diesel Exhaust",
+    "ELF Radiation",
+    "Electrical",
+    "Emergency Preparedness and Response",
+    "Ergonomics",
+    "Ethylene Oxide",
+    "Eye and Face Protection",
+    "Fall Protection",
+    "Fire Safety",
+    "Flavorings-Related Lung Disease",
+    "Foodborne Disease",
+    "Formaldehyde",
+    "Hand and Power Tools",
+    "Hantavirus",
+    "Hazard Communication",
+    "Hazardous Drugs",
+    "Hazardous Waste Operations and Emergency Response (HAZWOPER)",
+    "Heat",
+    "Hexavalent Chromium",
+    "Highway Work Zones",
+    "Human Trafficking (Labor Trafficking)",
+    "Hydrogen Sulfide",
+    "Indoor Air Quality",
+    "Incident Investigation",
+    "Infectious Diseases",
+    "Ionizing Radiation",
+    "Isocyanates",
+    "Laser Hazards",
+    "Latex Allergy",
+    "Lead",
+    "Lockout/Tagout (Control of Hazardous Energy)",
+    "Long Work Hours, Extended or Irregular Shifts, and Worker Fatigue",
+    "Machine Guarding",
+    "Medical and First Aid",
+    "Medical Screening and Surveillance",
+    "Mercury",
+    "Metalworking Fluids",
+    "Methylene Chloride",
+    "Mold",
+    "Mosquito-borne Diseases",
+    "Motor Vehicle Safety",
+    "Multiple Chemical Sensitivities",
+    "Musculoskeletal Disorders",
+    "Nail Gun Safety",
+    "Nanotechnology",
+    "Noise",
+    "Occupational Asthma",
+    "Personal Protective Equipment (PPE)",
+    "Portland Cement",
+    "Powered Industrial Trucks (Forklifts)",
+    "Pressure Vessels",
+    "Process Safety Management (PSM)",
+    "Radiation",
+    "Reproductive Hazards",
+    "Respiratory Protection",
+    "Restrooms and Sanitation Requirements",
+    "Safety and Health Programs (Recommended Practices)",
+    "Sanitation",
+    "Scaffolding",
+    "Silica, Crystalline",
+    "Slings",
+    "Solvents",
+    "Steel Erection",
+    "Storage Tanks",
+    "Styrene",
+    "Suicide Prevention",
+    "Surface Contamination",
+    "Synthetic Mineral Fibers",
+    "Toluene",
+    "Training",
+    "Trenching and Excavation",
+    "Ventilation",
+    "Walking-Working Surfaces",
+    "Waste Anesthetic Gases",
+    "Welding, Cutting, and Brazing",
+    "Wildfires",
+    "Winter Weather (Cold Stress)",
+    "Wood Dust",
+    "Workplace Stress (Mental Health)",
+    "Workplace Violence",
+    "OTHER"
+  ],
+  "disambiguation_rules": {
+    "umbrella_membership": "Infectious Diseases absorbs all communicable disease incl. rare/bioterrorism agents (TB, COVID-19, influenza, Legionellosis, measles, etc.). Emergency Preparedness and Response absorbs disaster/severe-weather response (earthquake, flood, hurricane, tornado). Radiation is for radiation not otherwise specified (see also Ionizing Radiation, ELF Radiation, Laser Hazards). Name the specific agent/event in sub_topic.",
+    "surface_vs_arrest": "Walking-Working Surfaces = the surface itself (floors, holes, slips/trips, ladders, stairways). Fall Protection = arrest/restraint equipment (harnesses, guardrails, anchorage, tie-off).",
+    "ergonomics_vs_msd": "Ergonomics = prevention/task/tool design. Musculoskeletal Disorders = the injury/outcome (strains, repetitive strain, back injury).",
+    "ppe_specifics": "Use Respiratory Protection for respirators and Eye and Face Protection for eye/face protection. Use Personal Protective Equipment (PPE) for other or general protective gear, including ill-fitting/oversized gear.",
+    "harassment_to_violence": "Harassment, bullying, intimidation, threats, and sexual/gender-based harassment and discrimination are classified under Workplace Violence. Name the specific form in sub_topic.",
+    "stress_vs_suicide": "Workplace Stress (Mental Health) for stress, burnout, anxiety, depression, isolation. Suicide Prevention for suicidal ideation or self-harm.",
+    "sanitation_facilities": "Use Restrooms and Sanitation Requirements for access to toilets, washing, and drinking water; use Sanitation for general site cleanliness and waste. Prefer the more specific."
+  },
+  "rules": {
+    "source_of_truth": "Assign topics and draw evidence from TARGET_UNIT only; CONTEXT disambiguates but is never coded.",
+    "verbatim_labels": "Topic labels must match osha_topic_list exactly.",
+    "evidence_rule": "evidence must be an EXACT substring of TARGET_UNIT (never from CONTEXT). Use the minimal span that supports that specific topic.",
+    "multi_label_threshold": "Assign a topic only when TARGET_UNIT substantively addresses it; do NOT add a topic for an incidental or passing mention. An organizational response or non-response to a raised safety concern (e.g., an employer dismissing a report) IS substantive engagement with Safety and Health Programs (Recommended Practices).",
+    "OTHER_discipline": "Use OTHER only after scanning the full list and ruling out both specific and umbrella labels. Do not use OTHER to avoid choosing among listed labels.",
+    "sub_topic_style": "Lowercase noun phrase, hazard- or condition-first, <= ~6 words. Reuse equivalent wording for equivalent manifestations so that equivalent sub-topics can be grouped later.",
+    "sarcasm": "Classify the underlying topic; ignore tone.",
+    "deleted_or_empty": "If TARGET_UNIT is [removed], [deleted], or empty: osh_relevant=false, topics=[], and note it in relevance_reason.",
+    "no_external_knowledge": "Do not infer hazards not present in the text.",
+    "output_validity": "Return exactly one valid JSON object matching output_format. Escape internal quotes. No prose, no markdown fences, no trailing text."
+  },
+  "output_format": {
+    "osh_relevant": "boolean, true or false",
+    "relevance_reason": "one sentence: why the unit is or is not OSH-relevant under relevance_gate",
+    "topics": [
+      {
+        "osha_topic": "",
+        "sub_topic": "",
+        "evidence": "",
+        "interpretation": ""
+      }
+    ]
+  },
+  "examples": [
+    {
+      "CONTEXT": "Post asking for gear recommendations for new apprentices.",
+      "TARGET_UNIT": "Any recommendations for a women's harness that actually fits? The men's ones gap at the chest and the leg loops are so loose I feel less safe clipped in than not.",
+      "output": {
+        "osh_relevant": true,
+        "relevance_reason": "The unit concerns fall-protection equipment and its fit, a protective-measure topic.",
+        "topics": [
+          {
+            "osha_topic": "Personal Protective Equipment (PPE)",
+            "sub_topic": "ill-fitting ppe (women's sizing)",
+            "evidence": "The men's ones gap at the chest and the leg loops are so loose",
+            "interpretation": "The unit is about PPE availability and fit for the wearer."
+          },
+          {
+            "osha_topic": "Fall Protection",
+            "sub_topic": "ill-fitting harness undermines arrest",
+            "evidence": "I feel less safe clipped in than not",
+            "interpretation": "The harness is fall-arrest equipment and its fit bears on arrest reliability."
+          }
+        ]
+      }
+    },
+    {
+      "CONTEXT": "Thread about rushing on site.",
+      "TARGET_UNIT": "Watched a guy free-climb the outside of the frame instead of using the access ladder because he didn't want to walk around. Insane.",
+      "output": {
+        "osh_relevant": true,
+        "relevance_reason": "The unit describes unsafe access on a scaffold.",
+        "topics": [
+          {
+            "osha_topic": "Scaffolding",
+            "sub_topic": "improper scaffold access (free-climbing)",
+            "evidence": "free-climb the outside of the frame instead of using the access ladder",
+            "interpretation": "The behavior concerns scaffold access and safe use."
+          }
+        ]
+      }
+    },
+    {
+      "CONTEXT": "(none - top-level post)",
+      "TARGET_UNIT": "Title: How do you all deal with this? Body: New on the crew and the only woman. The guys keep making comments and 'jokingly' grab tools out of my hands. Brought it up to the front office and they said it's not their problem.",
+      "output": {
+        "osh_relevant": true,
+        "relevance_reason": "A harassing, hostile work environment with employer inaction is a worker-safety concern.",
+        "topics": [
+          {
+            "osha_topic": "Workplace Violence",
+            "sub_topic": "sexual/gender-based harassment",
+            "evidence": "The guys keep making comments and 'jokingly' grab tools out of my hands",
+            "interpretation": "Per the harassment_to_violence rule, harassment including gender-based harassment is classified under Workplace Violence."
+          },
+          {
+            "osha_topic": "Safety and Health Programs (Recommended Practices)",
+            "sub_topic": "employer fails to act on report",
+            "evidence": "they said it's not their problem",
+            "interpretation": "The employer's refusal to act on a reported safety concern substantively engages the reporting/response side of safety management."
+          }
+        ]
+      }
+    },
+    {
+      "CONTEXT": "Thread on returning to work after maternity leave.",
+      "TARGET_UNIT": "There's nowhere clean or private to pump on site and no time built in. I end up sitting in my truck on lunch.",
+      "output": {
+        "osh_relevant": true,
+        "relevance_reason": "Lack of a clean, private space and time to express milk at work is a worker-wellbeing/facilities concern.",
+        "topics": [
+          {
+            "osha_topic": "OTHER",
+            "sub_topic": "lactation/pumping accommodation on site",
+            "evidence": "There's nowhere clean or private to pump on site and no time built in",
+            "interpretation": "No A-Z label covers lactation space/break accommodation; Restrooms and Sanitation Requirements concerns toilets/washing, not lactation, so OTHER is used."
+          }
+        ]
+      }
+    },
+    {
+      "CONTEXT": "Thread comparing regional pay.",
+      "TARGET_UNIT": "What's the going rate for a second-year out your way? Trying to figure out if I'm getting lowballed.",
+      "output": {
+        "osh_relevant": false,
+        "relevance_reason": "The unit is about wages, with no occupational safety or health content.",
+        "topics": []
+      }
+    }
+  ]
+}
